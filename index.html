@@ -1,99 +1,199 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Phone Sensor Display</title>
-    <style>
-      :root { color-scheme: dark; font-family: system-ui, sans-serif; }
-      body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #101725; color: #eef3ff; }
-      main { width: min(92vw, 500px); padding: 24px; box-sizing: border-box; }
-      h1 { margin: 0 0 8px; font-size: 1.75rem; }
-      p { color: #b9c5dc; line-height: 1.45; }
-      button { width: 100%; padding: 15px; border: 0; border-radius: 12px; background: #57d5a1; color: #06170f; font: inherit; font-weight: 750; cursor: pointer; }
-      #status { min-height: 1.4em; margin: 14px 0; color: #ffd27a; }
-      .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-      .card { padding: 14px 10px; border-radius: 12px; background: #1a263a; text-align: center; }
-      .label { display: block; color: #9db0d1; font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; }
-      output { display: block; margin-top: 7px; font: 700 1.15rem ui-monospace, SFMono-Regular, Menlo, monospace; }
-      .section { margin-top: 20px; font-weight: 700; }
-    </style>
-  </head>
-  <body>
-    <main>
-      <h1>Phone Sensor Display</h1>
-      <p>Hold your phone flat, tap Start, then tilt it. Values update live from its motion sensors.</p>
-      <button id="start" type="button">Start sensors</button>
-      <p id="status" role="status">Sensors are not running.</p>
 
-      <div class="section">Orientation (degrees)</div>
-      <div class="grid">
-        <div class="card"><span class="label">Left / right β</span><output id="beta">—</output></div>
-        <div class="card"><span class="label">Forward / back γ</span><output id="gamma">—</output></div>
-        <div class="card"><span class="label">Compass α</span><output id="alpha">—</output></div>
-      </div>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Phone Sensor Display</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: system-ui, sans-serif;
+    }
 
-      <div class="section">Acceleration (m/s²)</div>
-      <div class="grid">
-        <div class="card"><span class="label">X</span><output id="x">—</output></div>
-        <div class="card"><span class="label">Y</span><output id="y">—</output></div>
-        <div class="card"><span class="label">Z</span><output id="z">—</output></div>
-      </div>
-    </main>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background: #101725;
+      color: #eef3ff;
+    }
 
-    <script>
-      const ids = ["alpha", "beta", "gamma", "x", "y", "z"];
-      const status = document.querySelector("#status");
-      const start = document.querySelector("#start");
-      const show = (id, value) => {
-        document.querySelector(`#${id}`).textContent = Number.isFinite(value) ? value.toFixed(2) : "—";
-      };
+    main {
+      width: min(92vw, 500px);
+      padding: 24px;
+      box-sizing: border-box;
+    }
 
-      function onOrientation(event) {
-        show("alpha", event.alpha);
-        show("beta", event.beta);
-        show("gamma", event.gamma);
+    h1 {
+      margin: 0 0 8px;
+      font-size: 1.75rem;
+    }
+
+    p {
+      color: #b9c5dc;
+      line-height: 1.45;
+    }
+
+    button {
+      width: 100%;
+      padding: 15px;
+      border: 0;
+      border-radius: 12px;
+      background: #57d5a1;
+      color: #06170f;
+      font: inherit;
+      font-weight: 750;
+      cursor: pointer;
+    }
+
+    #status {
+      min-height: 1.4em;
+      margin: 14px 0;
+      color: #ffd27a;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .card {
+      padding: 14px 10px;
+      border-radius: 12px;
+      background: #1a263a;
+      text-align: center;
+    }
+
+    .label {
+      display: block;
+      color: #9db0d1;
+      font-size: .78rem;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+    }
+
+    output {
+      display: block;
+      margin-top: 7px;
+      font: 700 1.15rem ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .section {
+      margin-top: 20px;
+      font-weight: 700;
+    }
+
+    .marquee {
+      width: 100%;
+      overflow: hidden;
+      white-space: nowrap;
+      background: #1a263a;
+      color: #93c5fd;
+      padding: 10px 0;
+      margin-bottom: 16px;
+      border-radius: 8px;
+    }
+
+    .marquee span {
+      display: inline-block;
+      padding-left: 100%;
+      animation: scroll-text 12s linear infinite;
+    }
+
+    @keyframes scroll-text {
+      from {
+        transform: translateX(0);
       }
 
-      function onMotion(event) {
-        const a = event.accelerationIncludingGravity;
-        if (!a) return;
-        show("x", a.x);
-        show("y", a.y);
-        show("z", a.z);
+      to {
+        transform: translateX(-100%);
       }
+    }
+  </style>
+</head>
 
-      async function startSensors() {
-        try {
-          if (!window.isSecureContext) {
-            throw new Error("This page is not being served securely.");
-          }
-          if (typeof DeviceOrientationEvent === "undefined" || typeof DeviceMotionEvent === "undefined") {
-            throw new Error("This browser does not provide motion sensors.");
-          }
-          // iPhone/iPad requires permission from a user tap; Android usually does not.
-          if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
-            const result = await DeviceOrientationEvent.requestPermission();
-            if (result !== "granted") throw new Error("Motion permission was not granted.");
-          }
-          if (typeof DeviceMotionEvent !== "undefined" && typeof DeviceMotionEvent.requestPermission === "function") {
-            const result = await DeviceMotionEvent.requestPermission();
-            if (result !== "granted") throw new Error("Motion permission was not granted.");
-          }
-          window.addEventListener("deviceorientation", onOrientation);
-          window.addEventListener("devicemotion", onMotion);
-          start.disabled = true;
-          start.textContent = "Sensors running";
-          status.textContent = "Live sensor data is shown below.";
-        } catch (error) {
-          status.textContent = `${error.message} Use HTTPS (or localhost) and allow Motion & Orientation access.`;
+<body>
+  <main>
+    <div class="marquee">
+      <span>WELCOME TO PHONE CONTROLLER — LIVE MOTION SENSOR DASHBOARD</span>
+    </div>
+    <h1>Phone Sensor Display</h1>
+    <p>Hold your phone flat, tap Start, then tilt it. Values update live from its motion sensors.</p>
+    <button id="start" type="button">Start sensors</button>
+    <p id="status" role="status">Sensors are not running.</p>
+
+    <div class="section">Orientation (degrees)</div>
+    <div class="grid">
+      <div class="card"><span class="label">Left / right β</span><output id="beta">—</output></div>
+      <div class="card"><span class="label">Forward / back γ</span><output id="gamma">—</output></div>
+      <div class="card"><span class="label">Compass α</span><output id="alpha">—</output></div>
+    </div>
+
+    <div class="section">Acceleration (m/s²)</div>
+    <div class="grid">
+      <div class="card"><span class="label">X</span><output id="x">—</output></div>
+      <div class="card"><span class="label">Y</span><output id="y">—</output></div>
+      <div class="card"><span class="label">Z</span><output id="z">—</output></div>
+    </div>
+  </main>
+
+  <script>
+    const ids = ["alpha", "beta", "gamma", "x", "y", "z"];
+    const status = document.querySelector("#status");
+    const start = document.querySelector("#start");
+    const show = (id, value) => {
+      document.querySelector(`#${id}`).textContent = Number.isFinite(value) ? value.toFixed(2) : "—";
+    };
+
+    function onOrientation(event) {
+      show("alpha", event.alpha);
+      show("beta", event.beta);
+      show("gamma", event.gamma);
+    }
+
+    function onMotion(event) {
+      const a = event.accelerationIncludingGravity;
+      if (!a) return;
+      show("x", a.x);
+      show("y", a.y);
+      show("z", a.z);
+    }
+
+    async function startSensors() {
+      try {
+        if (!window.isSecureContext) {
+          throw new Error("This page is not being served securely.");
         }
+        if (typeof DeviceOrientationEvent === "undefined" || typeof DeviceMotionEvent === "undefined") {
+          throw new Error("This browser does not provide motion sensors.");
+        }
+        // iPhone/iPad requires permission from a user tap; Android usually does not.
+        if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
+          const result = await DeviceOrientationEvent.requestPermission();
+          if (result !== "granted") throw new Error("Motion permission was not granted.");
+        }
+        if (typeof DeviceMotionEvent !== "undefined" && typeof DeviceMotionEvent.requestPermission === "function") {
+          const result = await DeviceMotionEvent.requestPermission();
+          if (result !== "granted") throw new Error("Motion permission was not granted.");
+        }
+        window.addEventListener("deviceorientation", onOrientation);
+        window.addEventListener("devicemotion", onMotion);
+        start.disabled = true;
+        start.textContent = "Sensors running";
+        status.textContent = "Live sensor data is shown below.";
+      } catch (error) {
+        status.textContent = `${error.message} Use HTTPS (or localhost) and allow Motion & Orientation access.`;
       }
-      start.addEventListener("click", startSensors);
+    }
+    start.addEventListener("click", startSensors);
 
-      if (!window.isSecureContext) {
-        status.textContent = "Open this page from an HTTPS website, not directly as a file. Phone browsers block sensors on insecure pages.";
-      }
-    </script>
-  </body>
+    if (!window.isSecureContext) {
+      status.textContent = "Open this page from an HTTPS website, not directly as a file. Phone browsers block sensors on insecure pages.";
+    }
+  </script>
+</body>
+
 </html>
